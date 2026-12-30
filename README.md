@@ -1,4 +1,4 @@
-Audio analysis to PostgreSQL
+Audio analysis to_PostgreSQL
 ============================
 
 Project layout
