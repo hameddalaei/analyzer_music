@@ -1,0 +1,10 @@
+services:
+  analyzer:
+    build: .
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      MUSIC_ROOT: /music
+    volumes:
+      - ${MUSIC_DIR:-./music}:/music:ro
+      - ./logs:/logs
+    command: ["--force"]

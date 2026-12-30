@@ -1,0 +1,12 @@
+.git
+.github
+.dockerignore
+__pycache__
+*.py[cod]
+*.log
+.env
+config.ini
+database
+docs
+logs
+scripts

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>راهنمای اجرای تحلیل‌گر موسیقی</title>
+<style>
+@page { size: A4; margin: 18mm 17mm; }
+body { font-family: Tahoma, Arial, sans-serif; direction: rtl; text-align: right; color: #182230; font-size: 11pt; line-height: 1.9; }
+h1,h2 { color: #174a70; }
+h1 { font-size: 24pt; border-bottom: 2px solid #36a6a0; padding-bottom: 8px; }
+h2 { font-size: 16pt; margin-top: 26px; }
+code, pre, .ltr { font-family: Consolas, monospace; direction: ltr; unicode-bidi: embed; text-align: left; }
+pre { background: #f1f5f8; padding: 10px 14px; border: 1px solid #d8e1e8; white-space: pre-wrap; direction: ltr; }
+.note { background: #eaf6f4; border-right: 4px solid #36a6a0; padding: 8px 12px; }
+li { margin: 4px 0; }
+.page { page-break-before: always; }
+</style>
+</head>
+<body>
+<h1>راهنمای فارسی اجرای تحلیل‌گر موسیقی</h1>
+<p>این پروژه فایل‌های صوتی را اسکن می‌کند، گام موسیقایی، تمپو، زمان ضرب‌ها، رخدادهای شروع صدا و میزان موسیقی را تخمین می‌زند و نتیجه را در PostgreSQL ذخیره می‌کند. این راهنما نصب محلی و اجرای Docker را توضیح می‌دهد.</p>
+<p class="note">خروجی‌های موسیقایی تخمینی هستند. تشخیص میزان ممکن است به‌دلیل ابهام ریتمی خالی باشد. مقدار اطمینان، احتمال آماری نیست.</p>
+
+<h2>۱. پیش‌نیازها</h2>
+<ul><li>Python نسخه ۳.۱۰ یا بالاتر برای اجرای محلی.</li><li>PostgreSQL و یک پایگاه‌داده قابل دسترس.</li><li>برای فایل‌های فشرده ممکن است FFmpeg لازم باشد.</li><li>برای روش Docker، Docker Desktop یا Docker Engine و Compose لازم است.</li></ul>
+
+<h2>۲. آماده‌سازی پایگاه‌داده</h2>
+<p>برای پایگاه‌داده تازه، از پوشه پروژه فایل <span class="ltr">database/schema.sql</span> را اجرا کنید:</p>
+<pre>psql "postgresql://USER:PASSWORD@HOST:5432/DBNAME" -v ON_ERROR_STOP=1 -f database/schema.sql</pre>
+<p>برای پایگاه‌داده‌ای که قبلاً استفاده شده، ستون‌های تمپو را در صورت نیاز با <span class="ltr">database/migrations/migration_tempo.sql</span> و ستون‌های میزان را با <span class="ltr">database/migrations/migration_time_signature.sql</span> اضافه کنید:</p>
+<pre>psql "postgresql://USER:PASSWORD@HOST:5432/DBNAME" -v ON_ERROR_STOP=1 -f database/migrations/migration_tempo.sql
+psql "postgresql://USER:PASSWORD@HOST:5432/DBNAME" -v ON_ERROR_STOP=1 -f database/migrations/migration_time_signature.sql</pre>
+<p>این فایل‌های مهاجرت داده‌های قبلی را پاک نمی‌کنند. آن‌ها را یک‌بار روی همان پایگاه‌داده‌ای اجرا کنید که برنامه به آن وصل می‌شود.</p>
+
+<h2>۳. اجرای محلی با Python</h2>
+<ol><li>در <span class="ltr">config.ini</span> مسیر پوشه موسیقی و نشانی PostgreSQL را تنظیم کنید. فایل تنظیمات ممکن است شامل رمز باشد؛ آن را منتشر یا به مخزن عمومی اضافه نکنید.</li><li>در PowerShell یا ترمینال، به پوشه پروژه بروید و وابستگی‌ها را نصب کنید:</li></ol>
+<pre>cd C:\Users\Ha-dalaei\Desktop\analyzer
+python -m pip install -r requirements.txt</pre>
+<p>اجرای معمولی (فایل‌های بدون تغییر رد می‌شوند):</p>
+<pre>python analyzer.py</pre>
+<p>برای تعیین پوشه موسیقی از خط فرمان:</p>
+<pre>python analyzer.py --root "D:\Music"</pre>
+<p>برای تغییر مدت بخش ابتدایی تحلیل‌شده (ثانیه):</p>
+<pre>python analyzer.py --analysis-seconds 900</pre>
+<p>پس از افزودن ستون میزان، برای پردازش دوباره رکوردهای موجود از <span class="ltr">--force</span> استفاده کنید:</p>
+<pre>python analyzer.py --force</pre>
+
+<h2 class="page">۴. اجرا با Docker Compose</h2>
+<p>در ریشه پروژه، فایل <span class="ltr">.env</span> بسازید؛ مسیر پوشه موسیقی و نشانی اتصال پایگاه‌داده را در آن قرار دهید:</p>
+<pre>MUSIC_DIR=D:/Music
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DBNAME</pre>
+<p>در PowerShell، مسیر Windows را با اسلش رو به جلو بنویسید؛ برای نمونه <span class="ltr">D:/Music</span>. اگر PostgreSQL روی خود رایانه میزبان اجرا می‌شود، از نام میزبان قابل دسترسی از کانتینر استفاده کنید؛ در Docker Desktop معمولاً <span class="ltr">host.docker.internal</span> مناسب است، نه <span class="ltr">localhost</span>.</p>
+<p>سپس image را بسازید و اسکن را اجرا کنید:</p>
+<pre>docker compose up --build</pre>
+<p>سرویس در اجرای پیش‌فرض با <span class="ltr">--force</span> کار می‌کند تا پس از تغییر نسخه تحلیل‌گر، رکوردهای فایل‌های بدون تغییر هم دوباره محاسبه شوند. برای اجرای روزمره بدون اجبار، در <span class="ltr">compose.yaml</span> خط <span class="ltr">command: ["--force"]</span> را حذف کنید و دستور بالا را تکرار کنید.</p>
+<p>برای اجرای یک‌باره با پوشه‌ای دیگر، مقدار <span class="ltr">MUSIC_DIR</span> را در <span class="ltr">.env</span> تغییر دهید. پوشه موسیقی داخل کانتینر فقط‌خواندنی است. گزارش‌ها در پوشه محلی <span class="ltr">logs</span> ذخیره می‌شوند.</p>
+
+<h2>۵. نتیجه و عیب‌یابی</h2>
+<ul><li>جدول نتایج: <span class="ltr">audio_analysis</span>.</li><li>میزان در ستون <span class="ltr">time_signature</span> (برای نمونه <span class="ltr">4/4</span>)، اطمینان در <span class="ltr">time_signature_confidence</span> و جزئیات در <span class="ltr">meter_analysis</span> ذخیره می‌شود.</li><li>اگر <span class="ltr">time_signature</span> تهی است، شواهد ضرب برای انتخاب مطمئن کافی نبوده یا چند میزان امتیاز نزدیک داشته‌اند.</li><li>اگر فایل‌ها باز نمی‌شوند، نصب بودن FFmpeg و پشتیبانی فرمت را بررسی کنید.</li><li>اگر اتصال پایگاه‌داده شکست خورد، مقدار <span class="ltr">DATABASE_URL</span>، دسترسی شبکه، نام کاربری، رمز و اجرای migrationها را بررسی کنید.</li><li>بدون <span class="ltr">--force</span> فایل‌ها بر اساس اندازه و زمان آخرین تغییر با رکورد قبلی مقایسه می‌شوند.</li></ul>
+<p>در Docker، گزارش‌های اجرا در <span class="ltr">logs/analyzer.log</span> قرار می‌گیرند. اتصال موفق به پایگاه‌داده در گزارش برنامه مشخص می‌شود.</p>
+</body>
+</html>
